@@ -34,9 +34,6 @@ import {
 import { useTranslation, useLocaleCode } from "../../../shared/i18n";
 import { PERMISSIONS, useCan } from "../../../shared/permissions";
 import { TourTarget, useScreenTour } from "../../guide";
-import { useIsMunicipality } from "../../../store/sectorStore";
-import { MunicipalityLinks } from "../components/MunicipalityLinks";
-import { usePendingFieldReports } from "../../../offline/field-reports/pending-field-reports";
 
 type TabKey = "notes" | "todos";
 
@@ -80,10 +77,8 @@ export function ProjectDetailScreen() {
   const colors = useThemeColors();
   const router = useRouter();
   const canSeeFinance = useCan(PERMISSIONS.FINANCE_VIEW);
-  const isMunicipality = useIsMunicipality();
   const params = useLocalSearchParams<{ projectId?: string; tab?: string }>();
   const projectId = params.projectId ?? "";
-  const pendingReports = usePendingFieldReports(projectId);
   const initialTab: TabKey =
     params.tab === "todos" ? "todos" : "notes";
   const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
@@ -371,27 +366,6 @@ export function ProjectDetailScreen() {
                 <Text style={styles.progressLinkText}>{t("progress.title")}</Text>
                 <MaterialCommunityIcons color={colors.textMuted} name="chevron-right" size={18} />
               </Pressable>
-            </View>
-          </TourTarget>
-        ) : null}
-
-        {/* Belediye modunda ihale süresi ve saha raporları. */}
-        {isMunicipality ? (
-          <TourTarget id="projectDetail.links">
-            <View collapsable={false}>
-              <MunicipalityLinks
-                onOpen={(link) =>
-                  router.push({
-                    pathname:
-                      link === "tender"
-                        ? "/(main)/projects/[projectId]/tender"
-                        : "/(main)/projects/[projectId]/field-reports",
-                    params: { projectId },
-                  })
-                }
-                pendingReports={pendingReports.length}
-                project={project}
-              />
             </View>
           </TourTarget>
         ) : null}

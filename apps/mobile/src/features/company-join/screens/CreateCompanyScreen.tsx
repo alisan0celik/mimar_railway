@@ -14,7 +14,7 @@ import { useThemeColors } from "../../../shared/theme/ThemeProvider";
 import { AppButton, AppInput, Screen, ScreenHeader, showAppAlert } from "../../../shared/ui";
 import { useAuthStore } from "../../../store/authStore";
 
-const BUSINESS_TYPES: BusinessType[] = ["architecture", "contractor", "both", "municipality"];
+const BUSINESS_TYPES: BusinessType[] = ["architecture", "contractor", "both"];
 
 export function CreateCompanyScreen() {
   const styles = useThemedStyles(createStyles);

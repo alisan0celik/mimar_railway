@@ -23,7 +23,7 @@ export async function saveProjects(projects: ProjectDTO[], companyId: string): P
 
 /**
  * Düzenlenen tek projeyi önbellekte günceller. Liste her açılışta önce
- * önbellekten çizildiği için, bu yapılmazsa yeni kaydedilen bilgi (ör. konum)
+ * önbellekten çizildiği için, bu yapılmazsa yeni kaydedilen bilgi (ör. proje adı)
  * sunucu yanıtı gelene kadar bir an eski haliyle görünürdü.
  */
 export async function cacheProject(project: ProjectDTO, companyId: string): Promise<void> {
