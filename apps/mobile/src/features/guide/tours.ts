@@ -68,6 +68,21 @@ export const TOURS: Record<TourId, Tour> = {
   },
 };
 
+/**
+ * Öğretici bu andan sonra açılan hesaplar için (5 Ara 2026, 23:00 Türkiye saati).
+ * Daha önce açılmış hesaplar uygulamayı zaten tanıyor: karşılama, ekran turları
+ * ve kurulum listesi onlara kendiliğinden açılmaz. İsterlerse Kullanım
+ * Kılavuzu'ndaki "Turları yeniden başlat" ile açarlar.
+ */
+export const GUIDE_RELEASED_AT = Date.parse("2026-12-05T20:00:00Z");
+
+/**
+ * Öğretici çıktığında var olan turlar; eski hesaplarda görülmüş sayılırlar.
+ * Sonradan eklenen bir tur (ör. yeni bir özelliğin turu) buraya eklenmez,
+ * eski kullanıcılar da onu görür.
+ */
+export const TOURS_AT_RELEASE: TourId[] = ["projects", "projectDetail", "createProject", "finance"];
+
 export const SETUP_CHECKLIST: ChecklistItem[] = [
   { id: "logo", titleKey: "guide.checklist.items.logo", requires: PERMISSIONS.COMPANY_UPDATE, route: "/(main)/settings/company-logo" },
   { id: "project", titleKey: "guide.checklist.items.project", requires: PERMISSIONS.PROJECT_CREATE, route: "/(main)/projects/create", tourId: "createProject" },

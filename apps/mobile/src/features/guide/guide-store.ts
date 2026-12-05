@@ -11,7 +11,7 @@ import {
   saveLocalState,
 } from "./guide-storage";
 import { resolveTourSteps } from "./tour-filter";
-import { TOURS } from "./tours";
+import { GUIDE_RELEASED_AT, TOURS, TOURS_AT_RELEASE } from "./tours";
 import type { ChecklistItemId, GuideScreenId, OnboardingState, ResolvedStep, TourId } from "./types";
 
 export type GuideQueueItem =
@@ -64,6 +64,28 @@ function guideUser(user: UserDTO) {
   return { permissions: user.permissions ?? [], roles: user.roles ?? [] };
 }
 
+/** Hesap öğreticiden önce açılmış mı (bkz. `GUIDE_RELEASED_AT`). */
+function predatesGuide(user: UserDTO | null): boolean {
+  const createdAt = Date.parse(user?.createdAt ?? "");
+  return Number.isFinite(createdAt) && createdAt < GUIDE_RELEASED_AT;
+}
+
+/** Eski hesaplar için: o günkü turlar görülmüş, karşılama ve kurulum listesi kapalı. */
+function skippedGuideState(updatedAt: string | null): OnboardingState {
+  const seenTours: Record<string, number> = {};
+  for (const tourId of TOURS_AT_RELEASE) {
+    const { version, steps } = TOURS[tourId];
+    for (const step of steps) seenTours[stepSeenKey(tourId, step.id)] = version;
+  }
+  return {
+    ...emptyOnboardingState(),
+    seenTours,
+    welcomeSeen: true,
+    checklistDismissed: true,
+    updatedAt,
+  };
+}
+
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 
 function cancelPendingPush() {
@@ -102,21 +124,37 @@ export async function startGuideSession(userId: string): Promise<void> {
   cancelPendingPush();
   useGuideStore.setState({ ...initialState, focusedScreens: current.focusedScreens, userId });
 
+  const legacy = predatesGuide(useAuthStore.getState().user);
   const local = await loadLocalState(userId);
   if (useGuideStore.getState().userId !== userId) return;
-  useGuideStore.setState({ data: local?.state ?? emptyOnboardingState(), hydrated: true });
+  const stored = local?.state ?? emptyOnboardingState();
+  // Eski hesapta durum hiç yazılmamışsa sunucu yanıtı beklenirken de bir şey açılmasın.
+  const initial = legacy && stored.updatedAt === null ? skippedGuideState(null) : stored;
+  useGuideStore.setState({ data: initial, hydrated: true });
 
   const remote = await fetchRemoteState();
   if (useGuideStore.getState().userId !== userId) return;
   const latest = useGuideStore.getState().data;
   const hasLocal = Boolean(local) || latest.updatedAt !== null;
-  const { state, needsPush } = pickNewerState(
+  let { state, needsPush } = pickNewerState(
     hasLocal ? { state: latest, dirty: local?.dirty ?? false } : null,
     remote,
   );
+  if (legacy && state.updatedAt === null) {
+    if (remote) {
+      // Ne bu cihazda ne sunucuda yazılmış bir durum var: öğretici bu hesapta
+      // kapalı olarak kaydedilir, diğer cihazlar da sunucudan bunu alır.
+      state = skippedGuideState(new Date().toISOString());
+      needsPush = true;
+    } else {
+      // Sunucuya ulaşılamadı: bu oturumda kapalı kalır ama kaydedilmez; sunucuda
+      // bir durum varsa (ör. başka cihazda turlar yeniden açıldı) o ezilmesin.
+      state = latest;
+    }
+  }
   if (state !== useGuideStore.getState().data) {
     useGuideStore.setState({ data: state });
-    void saveLocalState(userId, { state, dirty: false });
+    void saveLocalState(userId, { state, dirty: needsPush });
   }
   if (needsPush) schedulePush();
 }
